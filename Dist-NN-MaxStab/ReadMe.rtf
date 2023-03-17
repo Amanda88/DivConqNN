@@ -5,15 +5,17 @@
 \paperw11900\paperh16840\margl1440\margr1440\vieww13120\viewh17780\viewkind0
 \pard\tx720\tx1440\tx2160\tx2880\tx3600\tx4320\tx5040\tx5760\tx6480\tx7200\tx7920\tx8640\pardirnatural\partightenfactor0
 
-\f0\fs24 \cf0 # Take a square grid of d=50x50=2500 sites\
-# Split it into d_k=5x5=25 (non-overlapping) square sub-grids \
-# train a NN on a 5x5 sub-grid to estimate the 2 parameters (smoothness and range) from a stationary isotropic max-stable process with just n=1 replicate\
-# Apply the NN to all the K=10x10=100 sub-grids to get parameter estimates \\theta_k, k=1,...,K\
-# Simulate B=500 (say) bootstrap replicates based on the fitted model for each of the K=100 sub-grids, and re-estimate the parameters to get \\theta_\{kb\}, b=1,...,B, k=1,...,K\
-# From the bootstrap samples \\theta_\{kb\}, estimate the sample variance-covariance matrix, V, of \\theta_\{1:K\}=(\\theta_1,...,\\theta_K)^T\
-# Combine parameter estimates together using the formula \\theta_c = \\theta_\{1:K\}^T*V^\{-1\}*\\theta_\{1:K\}\
+\f0\fs24 \cf0 Running the file run_estimation.R will:\
+\pard\tx720\tx1440\tx2160\tx2880\tx3600\tx4320\tx5040\tx5760\tx6480\tx7200\tx7920\tx8640\pardirnatural\partightenfactor0
+\cf0 \
+# Simulate testing data and split it into (non-overlapping) square sub-grids \
+# train a NN on data simulated on the sub-grid to estimate the 2 parameters (smoothness and range) from a stationary isotropic max-stable process \
+# Apply the NN to sub-grids of the original testing data to get parameter estimates \\theta_k, k=1,...,K\
+# Simulate bootstrap replicates based on the fitted model on the sub-grids (or original grid is possible too), and re-estimate the parameters to get \\theta_\{kb\}, b=1,\'85,nb, k=1,...,K\
+# From the bootstrap samples \\theta_\{kb\}, \
+# Combine parameter estimates together using the formula and sample variance-covariance matrix\
+\
+I would make sure to save at least \'91theta_m\'92 and \'91varcov_m\'92,  and probably \'91y_pred_cnn_bootblock\'92 too.\
 \
 \
-auxiliary_function \
-\
-run_estimation}
+}

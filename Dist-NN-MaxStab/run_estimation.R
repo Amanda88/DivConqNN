@@ -110,7 +110,10 @@ for(k in 1:K){
   }
 }
 
-theta_m = solve(scale)%*%main # combined estimator and solve(scale) is the cov matrix
+theta_m = solve(scale)%*%main # combined estimator 
+varcov_m = solve(scale)  # is the varcov matrix
 
-
+z <- qnorm(c(1 - alpha / 2, alpha / 2))
+ci_range <- theta_m[1] - z * sqrt(varcov_m[1,1])
+ci_smooth <- theta_m[2] - z * sqrt(varcov_m[2,2])
 
