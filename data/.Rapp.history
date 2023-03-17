@@ -1,0 +1,1 @@
+load("/Users/alenzi/Library/Mobile Documents/com~apple~CloudDocs/DivConqNN/data/pred_cnn_bootblock_ntrain=2000_nboot=1000_sizetest=15_sizetrain=5_range=10_smooth=1.Rdata")

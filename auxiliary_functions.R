@@ -79,7 +79,8 @@ fit_BR = function(coords, data, dist_weig, n.rep.test, s.init, r.init){
 ## Fit the CNN and predict test 
 ## ----------------
 
-fit_pred_CNN = function(data_x_train, data_y_train, data_x_pred, n.boot, boot.size.train, nn.test, coord){
+fit_pred_CNN = function(data_x_train, data_y_train, data_x_pred, n.boot, 
+                        boot.size.train, nn.test, coord){
   
   n.blocks = dim(data_x_pred)[1]
   nn = dim(data_x_pred)[2]
@@ -139,29 +140,31 @@ fit_pred_CNN = function(data_x_train, data_y_train, data_x_pred, n.boot, boot.si
   
   # Creating bootstraping samples
   y.pred.block = matrix(NA, n.blocks, 2)
+  y.pred.block.orig = matrix(NA, n.blocks, 2)
   y.pred.boot.block.trainsize = array(NA, c(n.blocks, n.boot, 2))
-  y.pred.boot.block.testsize = array(NA, c(n.blocks, n.boot, n.blocks, 2))
-  
-  for(bl in 1:n.blocks){
-    
-    x_test <- array_reshape(log(data_x_pred[bl,,]), c(1, nn, nn, 1))
-    y.pred.block[bl,] = model %>% predict(x_test)
-    y_pred_orig = cbind(log2orig(data = y.pred.block[bl,1], param = "range"), 
-                        log2orig(data = y.pred.block[bl,2], param = "nu"))
-    
-    if(y_pred_orig[1] < 0){y_pred_orig[1] = 0.01}
-    if(y_pred_orig[2] < 0){y_pred_orig[2] = 0.01}
-    if(y_pred_orig[2] > 2){y_pred_orig[2] = 1.99}
-    
-    ran = y_pred_orig[1]
-    nu = y_pred_orig[2]
-    vario <- function(x) ((1/ran)*(sqrt(sum(x^2))))^nu
-    
-    if(boot.size.train == T){
-      x <- y <- seq(0, 1, length = nn)
-      coord_tmp <- expand.grid(x, y) 
-      coord = cbind(coord_tmp$Var1, coord_tmp$Var2) 
+  y.pred.boot.block.testsize = array(NA, c(n.blocks, n.boot, 2))
 
+    ##### bootstrap samples on [1,5]
+    if(boot.size.train == T){
+      for(bl in 1:n.blocks){
+        
+        x_test <- array_reshape(log(data_x_pred[bl,,]), c(1, nn, nn, 1))
+        y.pred.block[bl,] = model %>% predict(x_test)
+        y_pred_orig = cbind(log2orig(data = y.pred.block[bl,1], param = "range"), 
+                            log2orig(data = y.pred.block[bl,2], param = "nu"))
+        
+        if(y_pred_orig[1] < 0){y_pred_orig[1] = 0.01}
+        if(y_pred_orig[2] < 0){y_pred_orig[2] = 0.01}
+        if(y_pred_orig[2] > 2){y_pred_orig[2] = 1.99}
+        
+        ran = y_pred_orig[1]
+        nu = y_pred_orig[2]
+        vario <- function(x) ((1/ran)*(sqrt(sum(x^2))))^nu
+        
+        x <- y <- seq(1, nn, length = nn)
+        coord_tmp <- expand.grid(x, y) 
+        coord = cbind(coord_tmp$Var1, coord_tmp$Var2) 
+        
         for(nb in 1:n.boot){
           boot.data.sim <- matrix(simu_specfcts(model="brownresnick",
                                                 no.simu=1, 
@@ -172,14 +175,33 @@ fit_pred_CNN = function(data_x_train, data_y_train, data_x_pred, n.boot, boot.si
           y.pred.boot.block.trainsize[bl,nb,] = model %>% predict(x_test_boot)
           #print(nb)
         }
-      
-      y.pred.boot.block = y.pred.boot.block.trainsize
- 
-    } else{
-      x <- y <- seq(0, 1, length = nn.test)
+        
+        y.pred.boot.block = y.pred.boot.block.trainsize
+      }
+        
+        ##### bootstrap samples on [1,15]
+      } else{
+      x <- y <- seq(1, nn.test, length = nn.test)
       coord_tmp <- expand.grid(x, y) 
       coord = cbind(coord_tmp$Var1, coord_tmp$Var2) 
       
+      for(bl in 1:n.blocks){
+        
+        x_test <- array_reshape(log(data_x_pred[bl,,]), c(1, nn, nn, 1))
+        y.pred.block[bl,] = model %>% predict(x_test)
+        y_pred_orig = cbind(log2orig(data = y.pred.block[bl,1], param = "range"), 
+                            log2orig(data = y.pred.block[bl,2], param = "nu"))
+        
+        if(y_pred_orig[1] < 0){y_pred_orig[1] = 0.01}
+        if(y_pred_orig[2] < 0){y_pred_orig[2] = 0.01}
+        if(y_pred_orig[2] > 2){y_pred_orig[2] = 1.99}
+        
+        y.pred.block.orig[bl,] = c(y_pred_orig[1], y_pred_orig[2])
+      }
+        ran = mean(y.pred.block.orig[,1])
+        nu = mean(y.pred.block.orig[,2])
+        vario <- function(x) ((1/ran)*(sqrt(sum(x^2))))^nu
+        
         for(nb in 1:n.boot){
           boot.data.sim <- matrix(simu_specfcts(model="brownresnick",
                                                 no.simu=1, 
@@ -196,14 +218,14 @@ fit_pred_CNN = function(data_x_train, data_y_train, data_x_pred, n.boot, boot.si
               boot.data.sim.small[id,,] = boot.data.sim[xc,yc]
             }
           }
-          # Predicting bootstrap samples
-          for(nbb in 1:n.blocks){
-            x_test_boot <- array_reshape(log(boot.data.sim.small[nbb,,]), c(1, nn, nn, 1))
-            y.pred.boot.block.testsize[bl,nb,nbb,] = model %>% predict(x_test_boot)
+          
+          # Predicting bootstrap sample 
+          for(bl in 1:n.blocks){
+            x_test_boot.small <- array_reshape(log(boot.data.sim.small[bl,,]), c(1, nn, nn, 1))
+            y.pred.boot.block.testsize[bl,nb,] = model %>% predict(x_test_boot.small)
           }
         }
-      y.pred.boot.block = y.pred.boot.block.testsize
-      }
+        y.pred.boot.block = y.pred.boot.block.testsize 
       }
   
   return(list(y.pred.block = y.pred.block,

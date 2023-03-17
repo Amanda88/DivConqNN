@@ -2,6 +2,7 @@ library(SpatialExtremes)
 library(reticulate)
 library(dplyr)
 
+setwd("/Users/alenzi/Library/Mobile Documents/com~apple~CloudDocs/DivConqNN/Lenzietal")
 source("auxiliary_functions.R")
 
 # set variables 
