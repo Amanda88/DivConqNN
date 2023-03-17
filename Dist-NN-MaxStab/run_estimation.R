@@ -96,11 +96,13 @@ y_pred_cnn_bootblock = fit_pred_CNN(data_x_train = data_x,
 # Obtain the combined estimator
 ##-----------------------------------------------
 
+theta_all = t(apply(y_pred_cnn_bootblock$y.pred.boot.block, 2, c))
 y_pred_cnn_block_all = c(y_pred_cnn_bootblock$y.pred.block)
 theta_all_center = t(t(theta_all) - y_pred_cnn_block_all)
 W_b_inv = t(theta_all_center)%*%theta_all_center
 W_all = solve(W_b_inv)
 
+q = ncol(y_pred_cnn_bootblock$y.pred.block)
 main=0
 scale=0
 for(k in 1:K){
@@ -113,7 +115,7 @@ for(k in 1:K){
 theta_m = solve(scale)%*%main # combined estimator 
 varcov_m = solve(scale)  # is the varcov matrix
 
-z <- qnorm(c(1 - alpha / 2, alpha / 2))
+z <- qnorm(c(1 - 0.05 / 2, 0.05 / 2))
 ci_range <- theta_m[1] - z * sqrt(varcov_m[1,1])
 ci_smooth <- theta_m[2] - z * sqrt(varcov_m[2,2])
 

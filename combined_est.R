@@ -32,7 +32,6 @@ load(paste0(ruta_save, "pred_cnn_bootblock_ntrain=",n_train,"_nboot=",nb,
 
 # Step 1 center by block
 theta_all = t(apply(y_pred_cnn_bootblock$y.pred.boot.block, 2, c))
-str(theta_all)
 
 y_pred_cnn_block_all = c(y_pred_cnn_bootblock$y.pred.block)
 
