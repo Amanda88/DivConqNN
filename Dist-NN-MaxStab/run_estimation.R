@@ -6,22 +6,26 @@ library(keras)
 source("simu_Dombry_et_al.R")
 source("auxiliary_functions.R")
 
+sim <- as.numeric(Sys.getenv('LSB_JOBINDEX'))
+set.seed(sim)
+
 # set variables 
-nn.test = 15 # test data grid size - Emily, change to 20?
+nn.test = 30 # test data grid size
 n.size.test = nn.test # test data grid length
 
 range_test = 10 # true range
 smooth_test = 1 # true smoothness
 
-nn.train = 5 # grid size of small block
+nn.train = 15 # grid size of small block
 K = (nn.test/nn.train)^2  # number of blocks
 
-n_train = 10#2000 # number of training samples for the CNN - Emily, change for faster tests
+n_train = 5000 # number of training samples for the CNN - change for faster tests
+n_train_rep = 1 # number of repetitions of training samples for the CNN - change for faster tests
 range_train_lims = c(8, 12)  # +- 2 from the truth
-smooth_train_lims = c(0.1, 1.9)  # ~ all space
-nb = 20#1000 # number of bootsrapping samples
+smooth_train_lims = c(0.7, 1.3)  # +- 0.3 from the truth
+nb = 5000 # number of bootsrapping samples
 
-boots_equal_train = T # - Emily, change to F to bootstrap on nn.test size
+boots_equal_train = T # - change to F to bootstrap on nn.test size
 
 ##-----------------------------------------------
 # simulate testing data on nn.test (big window)
@@ -67,9 +71,9 @@ for(i in 1:(nn.test/nn.train)){
 range.log = orig2log(param = "range", data = range_train_lims)
 nu.log = orig2log(param = "nu", data = smooth_train_lims)  
 
-params_train_log = matrix(NA, n_train, 2)
-params_train_log[,1] = runif(n_train, range.log[1], range.log[2]) 
-params_train_log[,2] = runif(n_train, nu.log[1], nu.log[2]) 
+params_train_log = matrix(NA, n_train*n_train_rep, 2)
+params_train_log[,1] = rep(runif(n_train, range.log[1], range.log[2]) , n_train_rep)
+params_train_log[,2] = rep(runif(n_train, nu.log[1], nu.log[2]) , n_train_rep)
 
 x <- y <- seq(1, nn.train, length = nn.train)
 coord_tmp <- expand.grid(x, y) 
@@ -85,7 +89,7 @@ data_x <- simu_samp(pars.sim.log = params_train_log,
 ##-----------------------------------------------
 #bootstrap samples on small blocks
 
-y_pred_cnn_bootblock = fit_pred_CNN(data_x_train = data_x,
+y_pred_cnn_bootblock = fit_pred_CNN_cons(data_x_train = data_x,
                           boot.size.train = boots_equal_train,
                           nn.test = nn.test,
                           n.boot = nb,
@@ -96,26 +100,29 @@ y_pred_cnn_bootblock = fit_pred_CNN(data_x_train = data_x,
 # Obtain the combined estimator
 ##-----------------------------------------------
 
-theta_all = t(apply(y_pred_cnn_bootblock$y.pred.boot.block, 2, c))
-y_pred_cnn_block_all = c(y_pred_cnn_bootblock$y.pred.block)
-theta_all_center = t(t(theta_all) - y_pred_cnn_block_all)
-W_b_inv = t(theta_all_center)%*%theta_all_center
-W_all = solve(W_b_inv)
+theta_all_list <- lapply(1:n.blocks, function(k) y_pred_cnn_bootblock$y.pred.boot.block[k,,])
+theta_all <- do.call(cbind, theta_all_list)
+# y_pred_cnn_block_all <- rep(colMeans(y_pred_cnn_bootblock$y.pred.block), n.blocks) #c(y_pred_cnn_bootblock$y.pred.block)
+# theta_all_center <- t(t(theta_all) - c(matrix(y_pred_cnn_block_all, nrow=2)) )
+W_b_inv <- var(theta_all)*nb
+W_all <- solve(W_b_inv)
 
-q = ncol(y_pred_cnn_bootblock$y.pred.block)
-main=0
-scale=0
+# matrix <- as.matrix(Matrix::bdiag(lapply(1:K, function(k) W_b_inv[((k-1)*2+1):(k*2), ((k-1)*2+1):(k*2)])))
+# W_all <- solve(matrix)
+
+q <- ncol(y_pred_cnn_bootblock$y.pred.block)
+S <- do.call(rbind, lapply(1:n.blocks, function(k) diag(2)))
+main <- matrix(0, q, 1)
+scale <- t(S)%*%W_all%*%S
 for(k in 1:K){
   for(k_p in 1:K){
-    scale = scale + W_all[((k-1)*q+1):(k*q), ((k_p-1)*q+1):(k_p*q)]
     main <- main + W_all[((k-1)*q+1): (k*q), ((k_p-1)*q+1): (k_p*q)] %*% y_pred_cnn_bootblock$y.pred.block[k_p,]
   }
 }
 
-theta_m = solve(scale)%*%main # combined estimator 
-varcov_m = solve(scale)  # is the varcov matrix
+theta_m <- drop( solve(scale)%*%main ) # combined estimator
+# varcov_m <- scale %*% t(S) %*%W_all%*%W_b_inv%*%W_all%*% S %*% scale  # is the varcov matrix
+varcov_m <- solve(scale)
 
-z <- qnorm(c(1 - 0.05 / 2, 0.05 / 2))
-ci_range <- theta_m[1] - z * sqrt(varcov_m[1,1])
-ci_smooth <- theta_m[2] - z * sqrt(varcov_m[2,2])
+save.image(paste0("DNN_set2_s",sim,".RData"))
 

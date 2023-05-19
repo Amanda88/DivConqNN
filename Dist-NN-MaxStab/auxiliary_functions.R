@@ -232,3 +232,193 @@ fit_pred_CNN = function(data_x_train, data_y_train, data_x_pred, n.boot,
               y.pred.boot.block = y.pred.boot.block))
 }
 
+
+## ----------------
+## Bootstrap the CNN based on a consistent estimator
+## ----------------
+
+fit_pred_CNN_cons = function(data_x_train, data_y_train, data_x_pred, n.boot, 
+                        boot.size.train, nn.test, coord){
+  
+  n.blocks = dim(data_x_pred)[1]
+  nn = dim(data_x_pred)[2]
+  
+  x_train <- array_reshape(log(data_x_train), c(nrow(data_x_train), nn, nn, 1))
+  y_train = data_y_train
+  
+  # Define a few parameters to be used in the CNN model
+  kernel_size = c(3,3)
+  pool_size   = c(2,2)
+  relu_leak   = 0.1
+  padding     = 'same'
+  in_dim = c(nn, nn, 1) #c(dim(x_train)[2:4])
+  
+  # Define a CNN model structure
+  model <- keras_model_sequential() %>% 
+    layer_conv_2d(filters = 32, kernel_size = kernel_size, padding = padding, input_shape = in_dim, activation = "relu") %>%
+    layer_activation_leaky_relu(alpha = relu_leak) %>%
+    layer_max_pooling_2d(pool_size, padding = padding)  %>%
+    layer_conv_2d(filters = 32, kernel_size = kernel_size, padding = padding, activation = "relu") %>%
+    layer_activation_leaky_relu(alpha = relu_leak) %>%
+    layer_max_pooling_2d(pool_size, padding = padding)  %>%
+    layer_conv_2d(filters = 32, kernel_size = kernel_size, padding = padding, activation = "relu") %>%
+    layer_activation_leaky_relu(alpha = relu_leak) %>%
+    layer_max_pooling_2d(pool_size, padding = padding)  %>%
+    # layer_conv_2d(filters = 8, kernel_size = kernel_size, padding = padding, activation = "linear") %>%
+    # layer_activation_leaky_relu(alpha = relu_leak) %>%
+    # layer_max_pooling_2d(pool_size, padding = padding)  %>%
+    layer_flatten() %>%
+    layer_dense(units = 16, activation = "relu") %>%
+    layer_activation_leaky_relu(alpha = relu_leak)  %>%
+    layer_dense(units = 8, activation = "relu") %>%
+    layer_activation_leaky_relu(alpha = relu_leak) %>%
+    layer_dense(units = 4, activation = "linear")  %>%
+    layer_activation_leaky_relu(alpha = relu_leak) %>%
+    layer_dense(units = 2) 
+  
+  # set optimization parameters
+  learning_rate = 0.01
+  loss          = 'mse'    # mean squared error regression
+  metrics       = 'mae'  # mean absolute error
+  n_epochs      = 40#20
+  batch_size    = 32#
+  
+  # Compile model
+  model %>% compile(
+    optimizer_adam(lr = learning_rate), 
+    loss = loss, 
+    metrics = metrics)
+  
+  # Train model
+  cnn_history <- model %>% fit(
+    x_train, y_train,
+    epochs = n_epochs,
+    batch_size = batch_size,
+    verbose = 2)
+  
+  # Creating bootstraping samples
+  y.pred.block = matrix(NA, n.blocks, 2)
+  y.pred.block.orig = matrix(NA, n.blocks, 2)
+  y.pred.boot.block.trainsize = array(NA, c(n.blocks, n.boot, 2))
+  y.pred.boot.block.testsize = array(NA, c(n.blocks, n.boot, 2))
+  
+  ## Create initial estimates
+  ##### bootstrap samples on [1,5]
+  if(boot.size.train == T){
+    for(bl in 1:n.blocks){
+      x_test <- array_reshape(log(data_x_pred[bl,,]), c(1, nn, nn, 1))
+      y.pred.block[bl,] = model %>% predict(x_test)
+    }
+    
+    ##### bootstrap samples on [1,15]
+  } else{
+    x <- y <- seq(1, nn.test, length = nn.test)
+    coord_tmp <- expand.grid(x, y) 
+    coord = cbind(coord_tmp$Var1, coord_tmp$Var2) 
+    
+    for(bl in 1:n.blocks){
+      x_test <- array_reshape(log(data_x_pred[bl,,]), c(1, nn, nn, 1))
+      y.pred.block[bl,] = model %>% predict(x_test)
+    }
+  }
+  
+  parms_mean <- colMeans(y.pred.block)
+  y_pred_orig = cbind(log2orig(data = parms_mean[1], param = "range"), 
+                      log2orig(data = parms_mean[2], param = "nu"))
+  
+  if(y_pred_orig[1] < 0){y_pred_orig[1] = 0.01}
+  if(y_pred_orig[2] < 0){y_pred_orig[2] = 0.01}
+  if(y_pred_orig[2] > 2){y_pred_orig[2] = 1.99}
+  
+  ran = y_pred_orig[1]
+  nu = y_pred_orig[2]
+  vario <- function(x) ((1/ran)*(sqrt(sum(x^2))))^nu
+  
+  ##### bootstrap samples on [1,5]
+  if(boot.size.train == T){
+    for(bl in 1:n.blocks){
+      
+      # x_test <- array_reshape(log(data_x_pred[bl,,]), c(1, nn, nn, 1))
+      # y.pred.block[bl,] = model %>% predict(x_test)
+      # y_pred_orig = cbind(log2orig(data = parms_mean[1], param = "range"), 
+      #                     log2orig(data = parms_mean[2], param = "nu"))
+      # 
+      # if(y_pred_orig[1] < 0){y_pred_orig[1] = 0.01}
+      # if(y_pred_orig[2] < 0){y_pred_orig[2] = 0.01}
+      # if(y_pred_orig[2] > 2){y_pred_orig[2] = 1.99}
+      # 
+      # ran = y_pred_orig[1]
+      # nu = y_pred_orig[2]
+      # vario <- function(x) ((1/ran)*(sqrt(sum(x^2))))^nu
+      
+      x <- y <- seq(1, nn, length = nn)
+      coord_tmp <- expand.grid(x, y) 
+      coord = cbind(coord_tmp$Var1, coord_tmp$Var2) 
+      
+      for(nb in 1:n.boot){
+        boot.data.sim <- matrix(simu_specfcts(model="brownresnick",
+                                              no.simu=1, 
+                                              coord=coord, 
+                                              vario=vario)$res, nn, nn)
+        # Predicting bootstrap samples
+        x_test_boot <- array_reshape(log(boot.data.sim), c(1, nn, nn, 1))
+        y.pred.boot.block.trainsize[bl,nb,] = model %>% predict(x_test_boot)
+        #print(nb)
+      }
+      
+      y.pred.boot.block = y.pred.boot.block.trainsize
+    }
+    
+    ##### bootstrap samples on [1,15]
+  } else{
+    x <- y <- seq(1, nn.test, length = nn.test)
+    coord_tmp <- expand.grid(x, y) 
+    coord = cbind(coord_tmp$Var1, coord_tmp$Var2) 
+    
+    # for(bl in 1:n.blocks){
+    #   
+    #   x_test <- array_reshape(log(data_x_pred[bl,,]), c(1, nn, nn, 1))
+    #   y.pred.block[bl,] = model %>% predict(x_test)
+    #   y_pred_orig = cbind(log2orig(data = y.pred.block[bl,1], param = "range"), 
+    #                       log2orig(data = y.pred.block[bl,2], param = "nu"))
+    #   
+    #   if(y_pred_orig[1] < 0){y_pred_orig[1] = 0.01}
+    #   if(y_pred_orig[2] < 0){y_pred_orig[2] = 0.01}
+    #   if(y_pred_orig[2] > 2){y_pred_orig[2] = 1.99}
+    #   
+    #   y.pred.block.orig[bl,] = c(y_pred_orig[1], y_pred_orig[2])
+    # }
+    # ran = mean(y.pred.block.orig[,1])
+    # nu = mean(y.pred.block.orig[,2])
+    # vario <- function(x) ((1/ran)*(sqrt(sum(x^2))))^nu
+    
+    for(nb in 1:n.boot){
+      boot.data.sim <- matrix(simu_specfcts(model="brownresnick",
+                                            no.simu=1, 
+                                            coord=coord,
+                                            vario=vario)$res, nn.test, nn.test)
+      
+      boot.data.sim.small = array(NA, dim=c((nn.test/nn)^2, nn, nn))
+      id = 0
+      for(i in 1:(nn.test/nn)){
+        for(j in 1:(nn.test/nn)){
+          id = id + 1
+          xc = (nn*(i-1)+1):(nn*i)
+          yc = (nn*(j-1)+1):(nn*j)
+          boot.data.sim.small[id,,] = boot.data.sim[xc,yc]
+        }
+      }
+      
+      # Predicting bootstrap sample 
+      for(bl in 1:n.blocks){
+        x_test_boot.small <- array_reshape(log(boot.data.sim.small[bl,,]), c(1, nn, nn, 1))
+        y.pred.boot.block.testsize[bl,nb,] = model %>% predict(x_test_boot.small)
+      }
+    }
+    y.pred.boot.block = y.pred.boot.block.testsize 
+  }
+  
+  return(list(y.pred.block = y.pred.block,
+              y.pred.boot.block = y.pred.boot.block))
+}
+
