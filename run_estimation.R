@@ -117,7 +117,7 @@ for(k in 1:K){
 }
 
 theta_m <- drop( solve(scale)%*%main ) # combined estimator
-varcov_m <- solve(scale)/nb
+varcov_m <- solve(scale)
 
 save.image(paste0("DNN_set2_s",sim,".RData"))
 
