@@ -102,13 +102,12 @@ y_pred_cnn_bootblock = fit_pred_CNN_cons(data_x_train = data_x,
 
 theta_all_list <- lapply(1:n.blocks, function(k) y_pred_cnn_bootblock$y.pred.boot.block[k,,])
 theta_all <- do.call(cbind, theta_all_list)
-psi <- t(apply(theta_all, 1, function(x) (x/nb - c(t(y_pred_cnn_bootblock$y.pred.block))) ))
 
-W_b_inv <- var(psi)*nb
+W_b_inv <- var(theta_all)
 W_all <- solve(W_b_inv)
 
 q <- ncol(y_pred_cnn_bootblock$y.pred.block)
-S <- do.call(rbind, lapply(1:n.blocks, function(k) diag(2)))
+S <- do.call(rbind, lapply(1:n.blocks, function(k) diag(q)))
 main <- matrix(0, q, 1)
 scale <- t(S)%*%W_all%*%S
 for(k in 1:K){
@@ -118,7 +117,7 @@ for(k in 1:K){
 }
 
 theta_m <- drop( solve(scale)%*%main ) # combined estimator
-varcov_m <- solve(scale)
+varcov_m <- solve(scale)/nb
 
 save.image(paste0("DNN_set2_s",sim,".RData"))
 
