@@ -35,19 +35,19 @@ fit_pred_CNN_gauss = function(data_x_train, data_y_train, data_x_pred, n.boot,
     layer_max_pooling_2d(pool_size, padding = padding)  %>%
     layer_conv_2d(filters = n_filters[2], kernel_size = kernel_size, padding = padding, activation = activation) %>%
     layer_activation_leaky_relu(alpha = relu_leak) %>%
-    layer_max_pooling_2d(pool_size, padding = padding)  %>%
-    layer_conv_2d(filters = n_filters[3], kernel_size = kernel_size, padding = padding, activation = activation) %>%
-    layer_activation_leaky_relu(alpha = relu_leak) %>%
-    layer_max_pooling_2d(pool_size, padding = padding)  %>%
+    # layer_max_pooling_2d(pool_size, padding = padding)  %>%
+    # layer_conv_2d(filters = n_filters[3], kernel_size = kernel_size, padding = padding, activation = activation) %>%
+    # layer_activation_leaky_relu(alpha = relu_leak) %>%
+    # layer_max_pooling_2d(pool_size, padding = padding)  %>%
     layer_flatten() %>%
     layer_dense(units = n_units[1], activation = activation) %>%
     layer_activation_leaky_relu(alpha = relu_leak) %>%
     layer_dense(units = n_units[2], activation = activation) %>%
     layer_activation_leaky_relu(alpha = relu_leak) %>%
-    layer_dense(units = n_units[3], activation = activation) %>%
-    layer_activation_leaky_relu(alpha = relu_leak) %>%
-    layer_dense(units = n_units[4], activation = activation) %>%
-    layer_activation_leaky_relu(alpha = relu_leak) %>%
+    # layer_dense(units = n_units[3], activation = activation) %>%
+    # layer_activation_leaky_relu(alpha = relu_leak) %>%
+    # layer_dense(units = n_units[4], activation = activation) %>%
+    # layer_activation_leaky_relu(alpha = relu_leak) %>%
     layer_dense(units = 2, activation = "linear")
   
   # set optimization parameters
