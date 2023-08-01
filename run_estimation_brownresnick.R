@@ -23,7 +23,7 @@ n_train = 5000 # number of training samples for the CNN - change for faster test
 n_train_rep = 1 # number of repetitions of training samples for the CNN - change for faster tests
 range_train_lims = c(8, 12)  # +- 2 from the truth
 smooth_train_lims = c(0.7, 1.3)  # +- 0.3 from the truth
-nb = 5000 # number of bootsrapping samples
+nb = 5000 # number of bootstrapping samples
 
 boots_equal_train = T # - change to F to bootstrap on nn.test size
 
