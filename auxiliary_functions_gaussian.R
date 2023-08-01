@@ -75,6 +75,8 @@ fit_pred_CNN_gauss = function(data_x_train, data_y_train, data_x_pred, n.boot,
   y.pred.block = matrix(NA, n.blocks, 2)
   y.pred.block.orig = matrix(NA, n.blocks, 2)
   y.pred.boot.block = array(NA, c(n.blocks, n.boot, 2))
+  
+  parms = matrix(NA, n.blocks, 2)
 
     ##### bootstrap samples on small blocks of domain
     if(boot.size.train == T){
@@ -85,9 +87,16 @@ fit_pred_CNN_gauss = function(data_x_train, data_y_train, data_x_pred, n.boot,
         y_pred_orig = cbind(exp(y.pred.block[bl,1]), 
                             exp(y.pred.block[bl,2]))
         
-        ran = y_pred_orig[1]
-        var = y_pred_orig[2]
-        
+        # ran = y_pred_orig[1]
+        # var = y_pred_orig[2]
+        parms[bl,1] = y_pred_orig[1]
+        parms[bl,2] = y_pred_orig[2]
+      }
+      
+      ran = mean(parms[,1])
+      var = mean(parms[,2])
+      
+      for(bl in 1:n.blocks){  
         x <- y <- seq(1, nn, length = nn)
         coord_tmp <- expand.grid(x, y) 
         coord = cbind(coord_tmp$Var1, coord_tmp$Var2) 
