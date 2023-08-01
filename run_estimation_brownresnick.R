@@ -4,7 +4,7 @@ library(dplyr)
 library(keras)
 
 source("simu_Dombry_et_al.R")
-source("auxiliary_functions.R")
+source("auxiliary_functions_brownresnick.R")
 
 sim <- as.numeric(Sys.getenv('LSB_JOBINDEX'))
 set.seed(sim)
