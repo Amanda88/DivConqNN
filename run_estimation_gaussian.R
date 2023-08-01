@@ -69,11 +69,11 @@ variance.log = log(variance_train_lims)
 ## change this to be on a grid: each range has several smoothness and vice-versa
 params_train_log = matrix(NA, n_train*n_train_rep, 2)
 # params_train_log[,1] = rep(runif(n_train, range.log[1], range.log[2]) , n_train_rep)
-# params_train_log[,2] = rep(runif(n_train, nu.log[1], nu.log[2]) , n_train_rep)
+# params_train_log[,2] = rep(runif(n_train, variance.log[1], variance.log[2]) , n_train_rep)
 # params_train_log[,1] = rep(seq(range.log[1], range.log[2], length=n_train), n_train_rep)
-# params_train_log[,2] = rep(seq(nu.log[1], nu.log[2], length=n_train), n_train_rep)
+# params_train_log[,2] = rep(seq(variance.log[1], variance.log[2], length=n_train), n_train_rep)
 params_train_log = as.matrix(expand.grid(seq(range.log[1], range.log[2], length.out=n_train),
-                                         seq(nu.log[1], nu.log[2], length.out=n_train) ))
+                                         seq(variance.log[1], variance.log[2], length.out=n_train) ))
 params_train_log = do.call(rbind, lapply(1:n_train_rep, function(x) params_train_log))
 
 x <- y <- seq(1, nn.train, length = nn.train)
