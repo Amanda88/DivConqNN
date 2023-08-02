@@ -11,7 +11,7 @@ set.seed(sim)
 nn.test = 30 # test data grid size
 n.size.test = nn.test # test data grid length
 
-range_test = 3 # true range
+range_test = 10 # true range
 variance_test = 1 # true variance
 
 nn.train = 15 # grid size of small block
@@ -19,7 +19,7 @@ K = (nn.test/nn.train)^2  # number of blocks
 
 n_train = 5000 # number of training samples for the CNN - change for faster tests
 n_train_rep = 1 # number of repetitions of training samples for the CNN - change for faster tests
-range_train_lims = c(1, 5)  # +- 2 from the truth
+range_train_lims = c(8, 12)  # +- 2 from the truth
 variance_train_lims = c(0.7, 1.3)  # +- 0.3 from the truth
 nb = 10000 # number of bootsrapping samples
 
