@@ -13,17 +13,17 @@ set.seed(sim)
 nn.test = 30 # test data grid size
 n.size.test = nn.test # test data grid length
 
-range_test = 10 # true range
+range_test = 3 # true range
 smooth_test = 1 # true smoothness
 
 nn.train = 15 # grid size of small block
 K = (nn.test/nn.train)^2  # number of blocks
 
-n_train = sqrt(2500) # number of training samples for the CNN - change for faster tests
-n_train_rep = 2 # number of repetitions of training samples for the CNN - change for faster tests
-range_train_lims = c(8, 12)  # +- 2 from the truth
+n_train = 71 # number of training samples for the CNN - change for faster tests
+n_train_rep = 1 # number of repetitions of training samples for the CNN - change for faster tests
+range_train_lims = c(1, 5)  # +- 2 from the truth
 smooth_train_lims = c(0.7, 1.3)  # +- 0.3 from the truth
-nb = 5000 # number of bootstrapping samples
+nb = 10000 # number of bootstrapping samples
 
 boots_equal_train = T # - change to F to bootstrap on nn.test size
 
@@ -72,14 +72,14 @@ range.log = orig2log(param = "range", data = range_train_lims)
 nu.log = orig2log(param = "nu", data = smooth_train_lims)  
 
 ## change this to be on a grid: each range has several smoothness and vice-versa
-params_train_log = matrix(NA, n_train*n_train_rep, 2)
+# params_train_log = matrix(NA, n_train*n_train_rep, 2)
 # params_train_log[,1] = rep(runif(n_train, range.log[1], range.log[2]) , n_train_rep)
 # params_train_log[,2] = rep(runif(n_train, nu.log[1], nu.log[2]) , n_train_rep)
 # params_train_log[,1] = rep(seq(range.log[1], range.log[2], length=n_train), n_train_rep)
 # params_train_log[,2] = rep(seq(nu.log[1], nu.log[2], length=n_train), n_train_rep)
 params_train_log = as.matrix(expand.grid(seq(range.log[1], range.log[2], length.out=n_train),
                                          seq(nu.log[1], nu.log[2], length.out=n_train) ))
-params_train_log = do.call(rbind, lapply(1:n_train_rep, function(x) params_train_log))
+# params_train_log = do.call(rbind, lapply(1:n_train_rep, function(x) params_train_log))
 
 x <- y <- seq(1, nn.train, length = nn.train)
 coord_tmp <- expand.grid(x, y) 
@@ -125,5 +125,5 @@ for(k in 1:K){
 theta_m <- drop( solve(scale)%*%main ) # combined estimator
 varcov_m <- solve(scale)
 
-save.image(paste0("DNN_set_s",sim,".RData"))
+save.image(paste0("DNN_brownresnick_s",sim,".RData"))
 
