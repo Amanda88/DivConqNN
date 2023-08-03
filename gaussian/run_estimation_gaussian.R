@@ -2,7 +2,7 @@ library(reticulate)
 library(dplyr)
 library(keras)
 
-source("auxiliary_functions_gaussian-20230802.R")
+source("auxiliary_functions_gaussian-20230803.R")
 
 sim <- as.numeric(Sys.getenv('LSB_JOBINDEX'))
 set.seed(sim)
@@ -11,16 +11,14 @@ set.seed(sim)
 nn.test = 30 # test data grid size
 n.size.test = nn.test # test data grid length
 
-range_test = 10 # true range
+range_test = 3 # true range
 variance_test = 1 # true variance
 
 nn.train = 15 # grid size of small block
 K = (nn.test/nn.train)^2  # number of blocks
 
-n_train = 5000 # number of training samples for the CNN - change for faster tests
+n_train = 71 # number of training samples for the CNN - change for faster tests
 n_train_rep = 1 # number of repetitions of training samples for the CNN - change for faster tests
-range_train_lims = c(8, 12)  # +- 2 from the truth
-variance_train_lims = c(0.7, 1.3)  # +- 0.3 from the truth
 nb = 10000 # number of bootsrapping samples
 
 boots_equal_train = T # - change to F to bootstrap on nn.test size
@@ -35,6 +33,8 @@ coord_test = cbind(coord_tmp$Var1, coord_tmp$Var2)
 data_y = c(range_test, variance_test)
 data_y_log = c(log(range_test),
                log(variance_test))
+range_train_lims = exp(c(data_y_log[1] - 2, data_y_log[1] + 2))  # +- 2 from the truth on log scale
+variance_train_lims = exp(c(data_y_log[2] - 2, data_y_log[2] + 2))  # +- 2 from the truth on log scale
 
 distance = as.matrix(dist(coord_test))
 Sigma = variance_test*exp(-distance/range_test)
@@ -67,13 +67,13 @@ range.log = log(range_train_lims)
 variance.log = log(variance_train_lims)  
 
 ## change this to be on a grid: each range has several smoothness and vice-versa
-params_train_log = matrix(NA, n_train*n_train_rep, 2)
-params_train_log[,1] = rep(runif(n_train, range.log[1], range.log[2]) , n_train_rep)
-params_train_log[,2] = rep(runif(n_train, variance.log[1], variance.log[2]) , n_train_rep)
+# params_train_log = matrix(NA, n_train*n_train_rep, 2)
+# params_train_log[,1] = rep(runif(n_train, range.log[1], range.log[2]) , n_train_rep)
+# params_train_log[,2] = rep(runif(n_train, variance.log[1], variance.log[2]) , n_train_rep)
 # params_train_log[,1] = rep(seq(range.log[1], range.log[2], length=n_train), n_train_rep)
 # params_train_log[,2] = rep(seq(variance.log[1], variance.log[2], length=n_train), n_train_rep)
-# params_train_log = as.matrix(expand.grid(seq(range.log[1], range.log[2], length.out=n_train),
-#                                          seq(variance.log[1], variance.log[2], length.out=n_train) ))
+params_train_log = as.matrix(expand.grid((seq(range.log[1], range.log[2], length.out=n_train)),
+                                         (seq(variance.log[1], variance.log[2], length.out=n_train) )) )
 # params_train_log = do.call(rbind, lapply(1:n_train_rep, function(x) params_train_log))
 
 x <- y <- seq(1, nn.train, length = nn.train)
