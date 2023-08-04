@@ -2,7 +2,7 @@ library(reticulate)
 library(dplyr)
 library(keras)
 
-source("auxiliary_functions_gaussian-20230803.R")
+source("auxiliary_functions_gaussian-20230804.R")
 
 sim <- as.numeric(Sys.getenv('LSB_JOBINDEX'))
 set.seed(sim)
@@ -11,13 +11,13 @@ set.seed(sim)
 nn.test = 30 # test data grid size
 n.size.test = nn.test # test data grid length
 
-range_test = 3 # true range
+range_test = 1 # true range
 variance_test = 1 # true variance
 
 nn.train = 15 # grid size of small block
 K = (nn.test/nn.train)^2  # number of blocks
 
-n_train = 71 # number of training samples for the CNN - change for faster tests
+n_train = 70 # number of training samples for the CNN - change for faster tests
 n_train_rep = 1 # number of repetitions of training samples for the CNN - change for faster tests
 nb = 10000 # number of bootsrapping samples
 
@@ -33,8 +33,8 @@ coord_test = cbind(coord_tmp$Var1, coord_tmp$Var2)
 data_y = c(range_test, variance_test)
 data_y_log = c(log(range_test),
                log(variance_test))
-range_train_lims = exp(c(data_y_log[1] - 2, data_y_log[1] + 2))  # +- 2 from the truth on log scale
-variance_train_lims = exp(c(data_y_log[2] - 2, data_y_log[2] + 2))  # +- 2 from the truth on log scale
+range_train_lims = exp(c(data_y_log[1] - 0.7, data_y_log[1] + 0.7))  # +- 0.7 from the truth on log scale
+variance_train_lims = exp(c(data_y_log[2] - 0.7, data_y_log[2] + 0.7))  # +- 0.7 from the truth on log scale
 
 distance = as.matrix(dist(coord_test))
 Sigma = variance_test*exp(-distance/range_test)
@@ -114,8 +114,7 @@ for(k in 1:K){
 
 theta_m <- drop( solve(scale)%*%main ) # combined estimator
 varcov_m <- solve(scale)
-# sapply(1:K, function(k) y_pred_cnn_bootblock$y.pred.block[k,] - 1.96*sqrt(apply(y_pred_cnn_bootblock$y.pred.boot.block[k,,], 2, var)) < data_y_log &
-#          data_y_log < y_pred_cnn_bootblock$y.pred.block[k,] + 1.96*sqrt(apply(y_pred_cnn_bootblock$y.pred.boot.block[k,,], 2, var)))
+# cbind(theta_m-1.96*sqrt(diag(varcov_m)), theta_m+1.96*sqrt(diag(varcov_m)), data_y_log)
 
 ###################Computation of the MLE
 loglik <- function(par, data, distance){
