@@ -26,7 +26,7 @@ boots_equal_train = T # - change to F to bootstrap on nn.test size
 ##-----------------------------------------------
 # simulate testing data on nn.test (big window)
 ##-----------------------------------------------
-data.table::fread(paste0("gaussian-testing-data/InputTest-GP-s1-r2p5-g0p7-size10_id",sim,".RData"), data.table=F)
+data_x_test_mat <- data.table::fread(paste0("gaussian-testing-data/InputTest-GP-s1-r2p5-g0p7-size10_id",sim,".csv"), data.table=F)
 
 ##-----------------------------------------------
 # Creating blocks of size nn.train from test data (blocks)
@@ -59,7 +59,7 @@ variance.log = log(variance_train_lims)
 params_train_log = as.matrix(expand.grid((seq(range.log[1], range.log[2], length.out=n_train)),
                                          (seq(variance.log[1], variance.log[2], length.out=n_train) )) )
 
-data.table::fread(paste0("gaussian-training-data/InputTrain-GP-s1-r2p5-g0p7-size10_id",sim,".RData"), data.table=F)
+data_x <- data.table::fread(paste0("gaussian-training-data/InputTrain-GP-s1-r2p5-g0p7-size10_id",sim,".csv"), data.table=F)
 
 ##-----------------------------------------------
 # Train the CNN and obtain prediction
