@@ -2,8 +2,8 @@
 ## Fit the CNN and predict test 
 ## ----------------
 
-fit_pred_CNN_gauss = function(data_x_train, data_y_train, data_x_pred, n.boot, 
-                        boot.size.train, nn.test, coord){
+fit_pred_CNN_gauss = function(data_x_train, data_y_train, data_x_pred, val_data, n.boot, 
+                        boot.size.train, nn.test){
   
   n.blocks = dim(data_x_pred)[1]
   nn = dim(data_x_pred)[2]
@@ -37,24 +37,24 @@ fit_pred_CNN_gauss = function(data_x_train, data_y_train, data_x_pred, n.boot,
   # Define a CNN model structure
   model <- keras_model_sequential() %>%
     layer_conv_2d(filters = n_filters, kernel_size = kernel_size1, padding = padding, input_shape = in_dim, activation = activation) %>%
-    # layer_activation_leaky_relu(alpha = relu_leak) %>%
-    # layer_max_pooling_2d(pool_size, padding = padding)  %>%
+    layer_activation_leaky_relu(alpha = relu_leak) %>%
+    layer_max_pooling_2d(pool_size, padding = padding)  %>%
     layer_conv_2d(filters = n_filters, kernel_size = kernel_size2, padding = padding, activation = activation) %>%
-    # layer_activation_leaky_relu(alpha = relu_leak) %>%
-    # layer_max_pooling_2d(pool_size, padding = padding)  %>%
+    layer_activation_leaky_relu(alpha = relu_leak) %>%
+    layer_max_pooling_2d(pool_size, padding = padding)  %>%
     layer_conv_2d(filters = n_filters, kernel_size = kernel_size3, padding = padding, activation = activation) %>%
-    # layer_activation_leaky_relu(alpha = relu_leak) %>%
-    # layer_max_pooling_2d(pool_size, padding = padding)  %>%
+    layer_activation_leaky_relu(alpha = relu_leak) %>%
+    layer_max_pooling_2d(pool_size, padding = padding)  %>%
     layer_flatten() %>%
     layer_dense(units = n_units, activation = activation) %>%
-    # layer_activation_leaky_relu(alpha = relu_leak) %>%
+    layer_activation_leaky_relu(alpha = relu_leak) %>%
     layer_dense(units = 2, activation = "linear")
   
   # set optimization parameters
   learning_rate = 0.001
   loss          = 'mse'    # mean squared error regression
   metrics       = 'mae'  # mean absolute error
-  n_epochs      = 20
+  n_epochs      = 50
   batch_size    = 50
   
   # Compile model
