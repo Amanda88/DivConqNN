@@ -64,6 +64,21 @@ params_train_log = as.matrix(expand.grid((seq(range.log[1], range.log[2], length
 
 data_x <- as.matrix(data.table::fread(paste0("gaussian-training-data/InputTrain-GP-s1-r2p5-g0p7-size10_id",sim,".csv"), data.table=F))
 
+permute_data <- sample(1:n_train^2, n_train^2, replace=FALSE)
+data_x <- data_x[permute_data,]
+params_train_log = params_train_log[permute_data,]
+
+params_val_log = as.matrix(expand.grid((seq(range.log[1], range.log[2], length.out=16)),
+                              (seq(variance.log[1], variance.log[2], length.out=16) )) )
+permute_val = sample(1:16, 16, replace=FALSE)
+params_val_log = params_val_log[permute_val,]
+
+x <- y <- seq(1, nn.train, length = nn.train)
+coord_tmp <- expand.grid(x, y) 
+coord_train = cbind(coord_tmp$Var1, coord_tmp$Var2) 
+distance_small = as.matrix(dist(coord_train))
+val_x = t(apply(params_val_log, 1, function(x) MASS::mvrnorm(1, mu=rep(0, nn.train^2), Sigma=exp(x[2])*exp(-distance_small/exp(x[1]))) ))
+
 ##-----------------------------------------------
 # Train the CNN and obtain prediction
 ##-----------------------------------------------
@@ -71,7 +86,8 @@ data_x <- as.matrix(data.table::fread(paste0("gaussian-training-data/InputTrain-
 
 y_pred_cnn_bootblock = fit_pred_CNN_gauss(
   data_x_train = data_x, boot.size.train = boots_equal_train, nn.test = nn.test,
-  n.boot = nb, data_y_train = params_train_log, data_x_pred = data_x_test_mat_small)
+  n.boot = nb, data_y_train = params_train_log, data_x_pred = data_x_test_mat_small,
+  val_data = list(val_x=val_x, val_y=params_val_log))
 
 ##-----------------------------------------------
 # Obtain the combined estimator
@@ -96,12 +112,12 @@ for(k in 1:K){
 theta_m <- drop( solve(scale)%*%main ) # combined estimator
 varcov_m <- solve(scale)
 # cbind(theta_m-1.96*sqrt(diag(varcov_m)), theta_m+1.96*sqrt(diag(varcov_m)), data_y_log)
-# par(mfrow=c(K,2))
-# for(k in 1:K){
-#   for(q in 1:2){
-#     hist(y.pred.boot.block[k,,q])
-#   }
-# }
+par(mfrow=c(K,2))
+for(k in 1:K){
+  for(q in 1:2){
+    hist(y.pred.boot.block[k,,q])
+  }
+}
 # sapply(1:K, function(k){
 #   rowMeans(apply(y.pred.boot.block[k,,], 1, function(x) x<data_y_log))
 # })
