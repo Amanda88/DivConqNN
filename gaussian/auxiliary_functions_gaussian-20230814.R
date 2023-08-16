@@ -54,8 +54,9 @@ fit_pred_CNN_gauss = function(data_x_train, data_y_train, data_x_pred, val_data,
   learning_rate = 0.001
   loss          = 'mse'    # mean squared error regression
   metrics       = 'mae'  # mean absolute error
-  n_epochs      = 50
+  n_epochs      = 200
   batch_size    = 50
+  patience = 10
   
   # Compile model
   model %>% compile(
@@ -70,6 +71,7 @@ fit_pred_CNN_gauss = function(data_x_train, data_y_train, data_x_pred, val_data,
     batch_size = batch_size,
     # validation_split = 0.05,
     validation_data = val_data,
+    callbacks = list(callback_early_stopping(monitor = "loss", patience = patience, restore_best_weights = TRUE)),
     verbose = 2)
   
   # Creating bootstraping samples
