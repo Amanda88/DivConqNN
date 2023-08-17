@@ -39,12 +39,15 @@ fit_pred_CNN_gauss = function(data_x_train, data_y_train, data_x_pred, val_data,
     layer_conv_2d(filters = n_filters, kernel_size = kernel_size1, padding = padding, input_shape = in_dim, activation = activation) %>%
     layer_activation_leaky_relu(alpha = relu_leak) %>%
     layer_max_pooling_2d(pool_size, padding = padding)  %>%
+    # layer_dropout(dropout1) %>% 
     layer_conv_2d(filters = n_filters, kernel_size = kernel_size2, padding = padding, activation = activation) %>%
     layer_activation_leaky_relu(alpha = relu_leak) %>%
     layer_max_pooling_2d(pool_size, padding = padding)  %>%
+    # layer_dropout(dropout2) %>% 
     layer_conv_2d(filters = n_filters, kernel_size = kernel_size3, padding = padding, activation = activation) %>%
     layer_activation_leaky_relu(alpha = relu_leak) %>%
     layer_max_pooling_2d(pool_size, padding = padding)  %>%
+    # layer_dropout(dropout3) %>% 
     layer_flatten() %>%
     layer_dense(units = n_units, activation = activation) %>%
     layer_activation_leaky_relu(alpha = relu_leak) %>%
@@ -55,8 +58,8 @@ fit_pred_CNN_gauss = function(data_x_train, data_y_train, data_x_pred, val_data,
   loss          = 'mse'    # mean squared error regression
   metrics       = 'mae'  # mean absolute error
   n_epochs      = 200
-  batch_size    = 50
-  patience = 10
+  batch_size    = 100
+  patience = 50
   
   # Compile model
   model %>% compile(
@@ -69,9 +72,8 @@ fit_pred_CNN_gauss = function(data_x_train, data_y_train, data_x_pred, val_data,
     x_train, y_train,
     epochs = n_epochs,
     batch_size = batch_size,
-    # validation_split = 0.05,
     validation_data = val_data,
-    callbacks = list(callback_early_stopping(monitor = "loss", patience = patience, restore_best_weights = TRUE)),
+    callbacks = list(callback_early_stopping(monitor = "val_loss", patience = patience, restore_best_weights = TRUE)),
     verbose = 2)
   
   # Creating bootstraping samples
