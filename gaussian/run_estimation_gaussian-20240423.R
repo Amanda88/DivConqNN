@@ -8,14 +8,14 @@ sim <- as.numeric(Sys.getenv('LSB_JOBINDEX'))
 set.seed(sim)
 
 # set variables 
-nn.test = 20 # test data grid size
-n.size.test = nn.test # test data grid length
+## nn.test = 20 # test data grid size
+## n.size.test = nn.test # test data grid length
 
 range_test = 1 # true range -- small range==no spatial dependence
 variance_test = 1 # true variance
 
 nn.train = 10 # grid size of small block
-n.blocks = (nn.test/nn.train)^2  # number of blocks
+## n.blocks = (nn.test/nn.train)^2  # number of blocks
 
 n_train = 70 # number of training samples for the CNN - change for faster tests
 n_train_rep = 1 # number of repetitions of training samples for the CNN - change for faster tests
@@ -26,35 +26,35 @@ boot.size.train = T # - change to F to bootstrap on nn.test size
 ##-----------------------------------------------
 # simulate testing data on nn.test (big window)
 ##-----------------------------------------------
-x.test <- y.test <- seq(1, n.size.test, length = nn.test)
-coord_test <- expand.grid(x.test, y.test)
-locs_test = array_reshape(t(coord_test), c(2, nn.test, nn.test))
+## x.test <- y.test <- seq(1, n.size.test, length = nn.test)
+## coord_test <- expand.grid(x.test, y.test)
+## locs_test = array_reshape(t(coord_test), c(2, nn.test, nn.test))
 
-data_y = c(range_test, variance_test)
+## data_y = c(range_test, variance_test)
 
-Sigma = variance_test*exp(-as.matrix(dist(coord_test))/range_test)
-data_x_test = MASS::mvrnorm(n=1, mu=rep(0,nn.test^2), Sigma=Sigma)
-data_x_test_mat = matrix(data_x_test, nn.test, nn.test)
+## Sigma = variance_test*exp(-as.matrix(dist(coord_test))/range_test)
+## data_x_test = MASS::mvrnorm(n=1, mu=rep(0,nn.test^2), Sigma=Sigma)
+## data_x_test_mat = matrix(data_x_test, nn.test, nn.test)
 
 ##-----------------------------------------------
 # Creating blocks of size nn.train from test data (blocks)
 ##-----------------------------------------------
-data_x_pred = array(NA, dim=c((nn.test/nn.train)^2, nn.train, nn.train))
-locs_test_mat_small = array(NA, dim=c((nn.test/nn.train)^2, nn.train^2, 2))
-
-id = 0
-for(i in 1:(nn.test/nn.train)){
-  for(j in 1:(nn.test/nn.train)){
-    
-    id = id + 1
-    xc = (nn.train*(i-1)+1):(nn.train*i)
-    yc = (nn.train*(j-1)+1):(nn.train*j)
-    
-    data_x_pred[id,,] = data_x_test_mat[xc,yc]
-    locs_test_mat_small[id,,] = t(array_reshape(locs_test[,xc,yc], c(2,nn.train^2)))
-  }
-}
-coord_train = locs_test_mat_small[1,,]
+## data_x_pred = array(NA, dim=c((nn.test/nn.train)^2, nn.train, nn.train))
+## locs_test_mat_small = array(NA, dim=c((nn.test/nn.train)^2, nn.train^2, 2))
+## 
+## id = 0
+## for(i in 1:(nn.test/nn.train)){
+##  for(j in 1:(nn.test/nn.train)){
+##     
+##    id = id + 1
+##     xc = (nn.train*(i-1)+1):(nn.train*i)
+##     yc = (nn.train*(j-1)+1):(nn.train*j)
+##     
+##     data_x_pred[id,,] = data_x_test_mat[xc,yc]
+##     locs_test_mat_small[id,,] = t(array_reshape(locs_test[,xc,yc], c(2,nn.train^2)))
+##   }
+## }
+coord_train =as.matrix(expand.grid(1:nn.train, 1:nn.train))## locs_test_mat_small[1,,]
 
 ##-----------------------------------------------
 # Simulate training data for the CNN in a large neighborhood of the truth
@@ -87,18 +87,18 @@ val_data = list(val_x=data_x_val, val_y=data_y_val)
 ##-----------------------------------------------
 
 if(boot.size.train) coord = coord_train
-if(!boot.size.train) coord = coord_test
+## if(!boot.size.train) coord = coord_test
 
-# y_pred_cnn_bootblock = fit_pred_CNN_gauss_cons(
-#   data_x_train = data_x_train, data_y_train = data_y_train, data_x_pred = data_x_pred, val_data = val_data, 
-#   n.blocks = n.blocks, n.boot = n.boot, boot.size.train = boot.size.train, nn.test = nn.test, 
-#   nn.train = nn.train, coord = coord)
+##  y_pred_cnn_bootblock = fit_pred_CNN_gauss_cons(
+##    data_x_train = data_x_train, data_y_train = data_y_train, data_x_pred = data_x_pred, val_data = val_data, 
+##    n.blocks = n.blocks, n.boot = n.boot, boot.size.train = boot.size.train, nn.test = nn.test, 
+##    nn.train = nn.train, coord = coord)
 
 data_x_train[data_x_train>0] <- sqrt(data_x_train[data_x_train>0])
 data_x_train[data_x_train<0] <- -sqrt(-data_x_train[data_x_train<0])
 
-data_x_pred[data_x_pred>0] <- sqrt(data_x_pred[data_x_pred>0])
-data_x_pred[data_x_pred<0] <- -sqrt(-data_x_pred[data_x_pred<0])
+## data_x_pred[data_x_pred>0] <- sqrt(data_x_pred[data_x_pred>0])
+## data_x_pred[data_x_pred<0] <- -sqrt(-data_x_pred[data_x_pred<0])
 
 val_data$val_x[val_data$val_x>0] <- sqrt(val_data$val_x[val_data$val_x>0])
 val_data$val_x[val_data$val_x<0] <- -sqrt(-val_data$val_x[val_data$val_x<0])
@@ -166,7 +166,7 @@ save_cnn_metrics <- cnn_history$metrics
 predictions <- model %>% predict(x_train)
 save_cnn_metrics$prediction_error <- sum((predictions - y_train)^2)
 
-save_model_hdf5(model, file=paste0("/rs1/researchers/e/ehector/gaussian-DNNs/trained_CNN_", nn.test, "-", nn.train, "-",sim,".hdf5"))
+save_model_hdf5(model, file=paste0("/rs1/researchers/e/ehector/gaussian-DNNs/trained_CNN_", nn.train, "-",sim,".hdf5"))
 
 save.image(paste0("DNN_set_s",sim,".RData"))
 
