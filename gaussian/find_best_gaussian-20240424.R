@@ -16,7 +16,7 @@ nn.train = 10 # grid size of small block
 # best_CNN <- which.min(val_loss)
 best_CNN <- 296
 
-fitted_CNN <- load_model_hdf5(paste0("/rs1/researchers/e/ehector/gaussian-DNNs/trained_CNN_20-", nn.train, "-",best_CNN,".hdf5"))
+fitted_CNN <- load_model_hdf5(paste0("/rs1/researchers/e/ehector/gaussian-DNNs/trained_CNN_", nn.train, "-",best_CNN,".hdf5"))
 
 sim <- as.numeric(Sys.getenv('LSB_JOBINDEX'))
 set.seed(sim)
