@@ -82,8 +82,6 @@ if(!boot.size.train) coord = coord_test
 data_x_pred[data_x_pred>0] <- sqrt(data_x_pred[data_x_pred>0])
 data_x_pred[data_x_pred<0] <- -sqrt(-data_x_pred[data_x_pred<0])
 
-predictions <- fitted_CNN %>% predict(data_x_pred)
-
 # Creating bootstraping samples
 y.pred.block = matrix(NA, n.blocks, 2)
 time_before <- proc.time() - time_before
