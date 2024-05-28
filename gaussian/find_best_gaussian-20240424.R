@@ -215,6 +215,6 @@ opt_NNGP <- optim(par=rep(0,2), fn=loglik_NNGP_fn, # gr=score_gaussian_NNGP_fn,
                   control=list(maxit=5000))
 time_NNGP <- proc.time() - time_NNGP
 
-save.image(paste0("DNN_set_s",sim,"_completed.RData"))
+save.image(paste0("DNN_set_s",sim,"_", nn.test, "_", boot.size.train, ".RData"))
 
 print("the end")
