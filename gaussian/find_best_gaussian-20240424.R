@@ -14,7 +14,7 @@ nn.train = 10 # grid size of small block
 #   prediction_error[sim] <- save_cnn_metrics$prediction_error[length(save_cnn_metrics$prediction_error)]
 # }
 # best_CNN <- which.min(val_loss)
-best_CNN <- 183
+best_CNN <- 296
 
 fitted_CNN <- load_model_hdf5(paste0("/rs1/researchers/e/ehector/gaussian-DNNs/trained_CNN_20-", nn.train, "-",best_CNN,".hdf5"))
 
@@ -22,7 +22,7 @@ sim <- as.numeric(Sys.getenv('LSB_JOBINDEX'))
 set.seed(sim)
 
 # set variables 
-nn.test = 20 # test data grid size
+nn.test = 30 # test data grid size
 n.size.test = nn.test # test data grid length
 
 range_test = 1 # true range -- small range==no spatial dependence
@@ -33,7 +33,7 @@ n.blocks = (nn.test/nn.train)^2  # number of blocks
 
 n_train = 70 # number of training samples for the CNN - change for faster tests
 n_train_rep = 1 # number of repetitions of training samples for the CNN - change for faster tests
-n.boot = 10000 # number of bootsrapping samples
+n.boot = 5000 # number of bootsrapping samples
 
 boot.size.train = T # - change to F to bootstrap on nn.test size
 
@@ -74,7 +74,7 @@ coord_train = locs_test_mat_small[1,,]
 # Obtain prediction
 ##-----------------------------------------------
 
-time <- proc.time()
+time_before <- proc.time()
 
 if(boot.size.train) coord = coord_train
 if(!boot.size.train) coord = coord_test
@@ -86,14 +86,20 @@ predictions <- fitted_CNN %>% predict(data_x_pred)
 
 # Creating bootstraping samples
 y.pred.block = matrix(NA, n.blocks, 2)
+time_before <- proc.time() - time_before
 
+time_blocks_1 <- list()
 ## Create initial estimates
 for(bl in 1:n.blocks){
+  time_bl <- proc.time()
   x_test <- array_reshape(data_x_pred[bl,,], c(1, nn.train, nn.train, 1))
   y.pred.block[bl,] = fitted_CNN %>% predict(x_test)
   y.pred.block[bl,] = y.pred.block[bl,]*(max-min) + min
+  time_blocks_1[[bl]] <- proc.time() - time_bl
 }
+time_blocks_1_best <- time_blocks_1[[which.max(sapply(time_blocks_1, function(x) x[3]))]]
 
+time_mean <- proc.time()
 parms_mean = colMeans(exp(y.pred.block))
 
 if(parms_mean[1] < 0) parms_mean[1] = 0.01
@@ -101,10 +107,13 @@ if(parms_mean[2] < 0) parms_mean[2] = 0.01
 
 ran = parms_mean[1]
 var = parms_mean[2]
+time_mean <- proc.time() - time_mean
 
+time_blocks_2 <- list()
 if(boot.size.train == T){ ##### bootstrap samples on [1,nn.train]
   y.pred.boot.block = array(NA, c(n.blocks, n.boot, 2))
   for(bl in 1:n.blocks){
+    time_bl <- proc.time()
     distance_small = as.matrix(dist(coord))
     Sigma = var*exp(-distance_small/ran)
     boot.data.sim <- MASS::mvrnorm(n.boot, mu=rep(0, nn.train^2), Sigma=Sigma)
@@ -116,8 +125,11 @@ if(boot.size.train == T){ ##### bootstrap samples on [1,nn.train]
     
     y.pred.boot.block[bl,,] = fitted_CNN %>% predict(x_test_boot)
     y.pred.boot.block[bl,,] = t(apply(y.pred.boot.block[bl,,], 1, function(x) x*(max-min) + min))
+    time_blocks_2[[bl]] <- proc.time() - time_bl
   }
+  time_blocks_2_best <- time_blocks_2[[which.max(sapply(time_blocks_2, function(x) x[3]))]]
 } else{ ##### bootstrap samples on [1,nn.test]
+  time_blocks_2_big <- proc.time()
   y.pred.boot.block = array(NA, c(n.blocks, n.boot, 2))
   distance = as.matrix(dist(coord))
   Sigma = var*exp(-distance/ran)
@@ -134,16 +146,21 @@ if(boot.size.train == T){ ##### bootstrap samples on [1,nn.train]
     }
   }
   
+  time_blocks_2_big <- proc.time() - time_blocks_2_big
   for(bl in 1:n.blocks){
+    time_bl <- proc.time()
     x_test_boot.small = array_reshape(boot.data.sim.small[bl,,,], c(n.boot, nn.train, nn.train, 1))
     x_test_boot.small[x_test_boot.small>0] <- sqrt(x_test_boot.small[x_test_boot.small>0])
     x_test_boot.small[x_test_boot.small<0] <- -sqrt(-x_test_boot.small[x_test_boot.small<0])
     
     y.pred.boot.block[bl,,] = fitted_CNN %>% predict(x_test_boot.small)
     y.pred.boot.block[bl,,] = t(apply(y.pred.boot.block[bl,,], 1, function(x) x*(max-min) + min))
+    time_blocks_2[[bl]] <- proc.time() - time_bl
   }
+  time_blocks_2_best <- time_blocks_2_big + time_blocks_2[[which.max(sapply(time_blocks_2, function(x) x[3]))]]
 }
 
+time_after <- proc.time()
 y_pred_cnn_bootblock = list(y.pred.block = y.pred.block,
                             y.pred.boot.block = y.pred.boot.block)
 
@@ -165,8 +182,11 @@ for(k in 1:n.blocks){
 
 theta_m <- drop( solve(scale)%*%main ) # combined estimator
 varcov_m <- solve(scale)
+# V <- c(t(exp(y.pred.block))) %o% c(t(exp(y.pred.block)))
+# varcov_m_alt <- solve(scale) %*% t(S) %*% W_all %*% V %*% W_all %*% S %*% solve(scale)
 
-time <- proc.time() - time
+time_after <- proc.time() - time_after
+time <- time_before + time_blocks_1_best + time_mean + time_blocks_2_best + time_after
 
 loglik <- function(par, data, distance){
   Sigma <- exp(par[2])*exp(-distance/exp(par[1]))
