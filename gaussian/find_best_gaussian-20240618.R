@@ -6,21 +6,19 @@ setting <- 9
 range_test = rv_s[setting,1] # true range -- small range==no spatial dependence
 variance_test = rv_s[setting,2] # true variance
 
-# loss_vec <- mae_vec <- val_loss_vec <- val_mae_vec <- prediction_error_vec <- rep(0,500)
-# center_vec <- list()
-# for(sim in 1:500){
-#   load(paste0("DNN_r",range_test,"v",variance_test,"_s",sim,".RData"))
-#   best_epoch <- which.min(save_cnn_metrics$val_loss)
-#   loss_vec[sim] <- as.numeric(save_cnn_metrics$loss[best_epoch])
-#   mae_vec[sim] <- as.numeric(save_cnn_metrics$mae[best_epoch])
-#   val_loss_vec[sim] <- as.numeric(save_cnn_metrics$val_loss[best_epoch])
-#   val_mae_vec[sim] <- as.numeric(save_cnn_metrics$val_mae[best_epoch])
-#   prediction_error_vec[sim] <- save_cnn_metrics$prediction_error
-#   center_vec[[sim]] <- predictions
-# }
-# best_CNN <- which.min(val_loss_vec)
-best_CNN <- 30 ## for setting 9
-# best_CNN <-  ## for setting 1
+loss_vec <- mae_vec <- val_loss_vec <- val_mae_vec <- prediction_error_vec <- rep(0,500)
+center_vec <- list()
+for(sim in 1:500){
+  load(paste0("DNN_r",range_test,"v",variance_test,"_s",sim,".RData"))
+  best_epoch <- which.min(save_cnn_metrics$val_loss)
+  loss_vec[sim] <- as.numeric(save_cnn_metrics$loss[best_epoch])
+  mae_vec[sim] <- as.numeric(save_cnn_metrics$mae[best_epoch])
+  val_loss_vec[sim] <- as.numeric(save_cnn_metrics$val_loss[best_epoch])
+  val_mae_vec[sim] <- as.numeric(save_cnn_metrics$val_mae[best_epoch])
+  prediction_error_vec[sim] <- save_cnn_metrics$prediction_error
+  center_vec[[sim]] <- predictions
+}
+best_CNN <- which.min(val_loss_vec)
 
 fitted_CNN <- load_model_hdf5(paste0("/rs1/researchers/e/ehector/gaussian-DNNs/trained_CNN_", nn.train, "_r",range_test,"v",variance_test,"-",best_CNN,".hdf5"))
 
