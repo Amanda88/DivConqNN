@@ -23,7 +23,7 @@ coord_train =as.matrix(expand.grid(1:nn.train, 1:nn.train))
 ##-----------------------------------------------
 # Simulate training data for the CNN in a large neighborhood of the truth
 ##-----------------------------------------------
-data_y_train = cbind(rnorm(n_train^2, mean=log(range_test), sd=train_sd), rnorm(n_train^2, mean=log(range_test), sd=train_sd))
+data_y_train = cbind(rnorm(n_train^2, mean=log(range_test), sd=train_sd), rnorm(n_train^2, mean=log(variance_test), sd=train_sd))
 permute_data = sample(1:(n_train^2), n_train^2, replace=FALSE)
 data_y_train = data_y_train[permute_data,]
 save(data_y_train, file=paste0("data_y_train_r",range_test,"v",variance_test,"_sd",train_sd,"_sim",sim,".RData"))
@@ -35,7 +35,7 @@ data_x_train = t(apply(data_y_train, 1, function(x) {
 ##-----------------------------------------------
 # Simulate validation data for the CNN
 ##-----------------------------------------------
-data_y_val = cbind(rnorm(n_val^2, mean=log(range_test), sd=train_sd), rnorm(n_val^2, mean=log(range_test), sd=train_sd))
+data_y_val = cbind(rnorm(n_val^2, mean=log(range_test), sd=train_sd), rnorm(n_val^2, mean=log(variance_test), sd=train_sd))
 permute_val = sample(1:(n_val^2), n_val^2, replace=FALSE)
 data_y_val = data_y_val[permute_val,]
 save(data_y_val, file=paste0("data_y_val_r",range_test,"v",variance_test,"_sd",train_sd,"_sim",sim,".RData"))
