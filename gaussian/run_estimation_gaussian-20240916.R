@@ -12,7 +12,7 @@ variance_test = rv_s[setting,2] # true variance
 nn.train = 10 # grid size of small block
 
 n_train = 70 # number of training samples for the CNN - change for faster tests
-width = c(1,1)
+width = c(0.5,0.5)
 
 ##-----------------------------------------------
 # Creating training locations
