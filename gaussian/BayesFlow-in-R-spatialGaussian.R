@@ -105,7 +105,9 @@ amortizer <- bf$amortizers$AmortizedPosterior(inference_net, summary_net)
 
 trainer <- bf$trainers$Trainer(amortizer = amortizer, generative_model = model)
 
-# amortizer$load_weights(amortizer_path)
+## Offline training, upfront cost of generating data but faster training
+# offline_data <- trainer$generative_model(10000L)
+# save(offline_data, file="BayesFlow-Gaussian_nn30_s20_training_data.RData")
 load("BayesFlow-Gaussian_nn30_s20_training_data.RData")
 
 num_epochs <- 5000L
