@@ -1,5 +1,5 @@
 rv_s <- as.matrix(expand.grid(2:4,c(0.5,1,1.5,2)))
-setting <- 1
+setting <- 3
 range_test = rv_s[setting,1] # true range -- small range==no spatial dependence
 variance_test = rv_s[setting,2] # true variance
 
@@ -8,8 +8,9 @@ library(keras)
 # python_dir <- "/usr/local/bin/python3" #for local
 # use_python(python_dir) 
 
-python_dir <- "/usr/local/usrapps/research1/ehector/env_bf" # for HPC
+python_dir <- "/usr/local/usrapps/research1/ehector/env_bf" # for Hazel
 use_condaenv(python_dir)
+setwd("/rs1/researchers/e/ehector")
 Sys.setenv(TMP="/rs1/researchers/e/ehector/tmp")
 Sys.setenv(TMPDIR="/rs1/researchers/e/ehector/tmp")
 Sys.setenv(TEMP="/rs1/researchers/e/ehector/tmp")
@@ -21,11 +22,11 @@ np <- import("numpy")
 bf <- import("bayesflow")
 
 n <- 1L ## Number of observations
-nn.train <- 10L ## Dimension of grid
+nn.train <- 30L ## Dimension of grid
 s.train <- nn.train^2
 coord_train <- as.matrix(expand.grid(1:nn.train, 1:nn.train)) ## Coordinates
 distance <- as.matrix(dist(coord_train)) ## Distance matrix
-amortizer_path <- "BayesFlow-Gaussian_nn10/BayesFlow-spatialGaussian"
+amortizer_path <- "BayesFlow-Gaussian_nn30_s20/BayesFlow-spatialGaussian"
 
 create_rng <- function(seed = NULL) {
   # Set the random seed if provided
@@ -87,7 +88,7 @@ summary_net <- keras_model_sequential() %>%
   layer_max_pooling_2d(c(2, 2), padding = "same") %>% 
   layer_flatten() %>% layer_dense(units = 500, activation = "relu") %>% 
   layer_activation_leaky_relu(alpha = 0.1) %>% 
-  layer_dense(units = 2, activation = "linear")
+  layer_dense(units = 20, activation = "linear")
 
 inference_net <- bf$networks$InvertibleNetwork(
   num_params = 2L,
@@ -232,19 +233,19 @@ print(paste0("theta_m=",theta_m))
 time_after <- proc.time() - time_after
 time <- time_before + time_blocks_1_best + time_mean + time_blocks_2_best + time_after
 
-loglik <- function(par, data, distance){
-  Sigma <- exp(par[2])*exp(-distance/exp(par[1]))
-  eig <- eigen(Sigma)$values
-  sum(log(eig))/2 + data%*%solve(Sigma)%*%data/2
-}
-time_MLE <- proc.time()
-distance <- as.matrix(dist(coord_test))
-opt <- optim(par=log(c(range_test, variance_test)), fn=loglik, data=c(data_x_test_mat), distance=distance)
-time_MLE <- proc.time() - time_MLE
-
-time_NNGP <- proc.time()
-opt_NNGP <- fit_model(c(data_x_test_mat), locs=coord_test, covfun_name = "exponential_isotropic", m_seq=nn.train^2)
-time_NNGP <- proc.time() - time_NNGP
+# loglik <- function(par, data, distance){
+#   Sigma <- exp(par[2])*exp(-distance/exp(par[1]))
+#   eig <- eigen(Sigma)$values
+#   sum(log(eig))/2 + data%*%solve(Sigma)%*%data/2
+# }
+# time_MLE <- proc.time()
+# distance <- as.matrix(dist(coord_test))
+# opt <- optim(par=log(c(range_test, variance_test)), fn=loglik, data=c(data_x_test_mat), distance=distance)
+# time_MLE <- proc.time() - time_MLE
+# 
+# time_NNGP <- proc.time()
+# opt_NNGP <- fit_model(c(data_x_test_mat), locs=coord_test, covfun_name = "exponential_isotropic", m_seq=nn.train^2)
+# time_NNGP <- proc.time() - time_NNGP
 
 save.image(paste0("DNN_r",range_test,"v",variance_test,"_s",sim,"_", nn.test, "_", boot.size.train, ".RData"))
 
